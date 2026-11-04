@@ -38,6 +38,12 @@ button {
   cursor: pointer;
 }
 
+.optional-label {
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 500;
+}
+
 .shell {
   width: min(1100px, calc(100% - 36px));
   margin: auto;

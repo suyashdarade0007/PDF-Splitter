@@ -19,6 +19,7 @@
     removeBtn: $('removeBtn'),
     uploadStatus: $('uploadStatus'),
     assignmentName: $('assignmentName'),
+    fileNameSequence: $('fileNameSequence'),
     pagesPerFile: $('pagesPerFile'),
     startPage: $('startPage'),
     rangesInput: $('rangesInput'),
@@ -73,6 +74,22 @@
 
   function safeName(s) {
     return (s || 'Assignment').trim().replace(/[\\/:*?"<>|]/g, '').replace(/\s+/g, ' ').slice(0, 90) || 'Assignment';
+  }
+
+  function getOutputFileName(index, range, base) {
+    const sequence = els.fileNameSequence.value.trim();
+    if (!sequence) {
+      const pageLabel = `${range.start}-${range.end}`;
+      return `${String(index + 1).padStart(2, '0')} - Pages ${pageLabel} - ${base}.pdf`;
+    }
+
+    const cleanSequence = safeName(sequence);
+    const numberAtEnd = cleanSequence.match(/^(.*?)(\d+)$/);
+    if (!numberAtEnd) return `${cleanSequence}_${index + 1}.pdf`;
+
+    const [, prefix, startNumber] = numberAtEnd;
+    const nextNumber = String(Number(startNumber) + index).padStart(startNumber.length, '0');
+    return `${prefix}${nextNumber}.pdf`;
   }
 
   function setStatus(el, msg, type = '') {
@@ -541,8 +558,7 @@
         copied.forEach(page => out.addPage(page));
         const bytes = await out.save();
         const blob = new Blob([bytes], { type: 'application/pdf' });
-        const pageLabel = `${range.start}-${range.end}`;
-        const name = `${String(i + 1).padStart(2, '0')} - Pages ${pageLabel} - ${base}.pdf`;
+        const name = getOutputFileName(i, range, base);
         outputs.push({
           name,
           blob,
@@ -642,6 +658,9 @@
   [els.pagesPerFile, els.startPage, els.rangesInput].forEach(el => el.addEventListener('input', updatePreview));
   els.assignmentName.addEventListener('input', () => {
     if (state.outputs.length) setStatus(els.splitStatus, 'Assignment name changed. Split again to update the generated filenames.');
+  });
+  els.fileNameSequence.addEventListener('input', () => {
+    if (state.outputs.length) setStatus(els.splitStatus, 'Filename sequence changed. Split again to update the generated filenames.');
   });
   document.querySelectorAll('.mode-tab').forEach(btn => btn.addEventListener('click', () => {
     state.mode = btn.dataset.mode;
