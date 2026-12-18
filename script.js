@@ -77,13 +77,37 @@
   }
 
   function getOutputFileName(index, range, base) {
-    const sequence = els.fileNameSequence.value.trim();
+    const sequence = els.fileNameSequence.value.trim().replace(/\.pdf$/i, '');
     if (!sequence) {
       const pageLabel = `${range.start}-${range.end}`;
       return `${String(index + 1).padStart(2, '0')} - Pages ${pageLabel} - ${base}.pdf`;
     }
 
     const cleanSequence = safeName(sequence);
+
+    const questionBlockRegex = /(^|[\s_.-])(q\d+(?:[\s,&+-]+q\d+)*)(?=$|[\s_.-])/gi;
+    let lastMatch = null;
+    let match;
+    while ((match = questionBlockRegex.exec(cleanSequence)) !== null) {
+      lastMatch = match;
+    }
+
+    if (lastMatch) {
+      if (index === 0) return `${cleanSequence}.pdf`;
+
+      const block = lastMatch[2];
+      const blockStart = lastMatch.index + lastMatch[1].length;
+      const blockEnd = blockStart + block.length;
+
+      const qTokens = [...block.matchAll(/([qQ])(\d+)/g)];
+      const lastToken = qTokens[qTokens.length - 1];
+      const qLetter = lastToken[1];
+      const startNum = lastToken[2];
+      const nextNum = String(Number(startNum) + index).padStart(startNum.length, '0');
+
+      return `${cleanSequence.slice(0, blockStart)}${qLetter}${nextNum}${cleanSequence.slice(blockEnd)}.pdf`;
+    }
+
     const numberAtEnd = cleanSequence.match(/^(.*?)(\d+)$/);
     if (!numberAtEnd) return `${cleanSequence}_${index + 1}.pdf`;
 
